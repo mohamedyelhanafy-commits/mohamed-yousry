@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vite + React + TS</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+import { useEffect, useRef, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+
+export default function CinematicFinalPortfolio() {
+  const canvasRef = useRef(null);
+  const cursorRef = useRef(null);
+  const audioRef = useRef(null);
+  const ambientRef = useRef(null);
+
+  const [lang, setLang] = useState("en");
+  const [sound, setSound] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [started, setStarted] = useState(false);
+  const [page, setPage] = useState("home");
+
+  const [mouse, setMouse] = useState({ x: 0, y: 0 });
+
+  // 🌌 GALAXY BACKGROUND
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d");
+
+    const resize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    };
+
+    resize();
+    window.addEventListener("resize", resize);
+
+    const stars = Array.from({ length: 220 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.6,
+      s: Math.random() * 0.6 + 0.15,
+    }));
+
+    function drawNebula() {
+      const g = ctx.createRadialGradient(
+        canvas.width / 2,
+        canvas.height / 2,
+        0,
+        canvas.width / 2,
+        canvas.height / 2,
+        canvas.width
+      );
+
+      g.addColorStop(0, "#0b0b1a");
+      g.addColorStop(0.5, "#050510");
+      g.addColorStop(1, "#000000");
+
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawNebula();
+
+      ctx.fillStyle = "white";
+      stars.forEach((s) => {
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        s.y += s.s;
+        if (s.y > canvas.height) {
+          s.y = 0;
+          s.x = Math.random() * canvas.width;
+        }
+      });
+
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+    return () => window.removeEventListener("resize", resize);
+  }, []);
+
+  // 🖱 CURSOR + DEPTH
+  useEffect(() => {
+    const move = (e) => {
+      const x = (e.clientX / window.innerWidth - 0.5) * 25;
+      const y = (e.clientY / window.innerHeight - 0.5) * 25;
+      setMouse({ x, y });
+
+      if (cursorRef.current) {
+        cursorRef.current.style.left = e.clientX + "px";
+        cursorRef.current.style.top = e.clientY + "px";
+      }
+    };
+
+    window.addEventListener("mousemove", move);
+    return () => window.removeEventListener("mousemove", move);
+  }, []);
+
+  // 🔊 CLICK SOUND
+  const playSound = () => {
+    if (sound && audioRef.current) {
+      audioRef.current.currentTime = 0;
+      audioRef.current.play();
+    }
+  };
+
+  // 🌌 AMBIENT SOUND (continuous)
+  useEffect(() => {
+    if (started && ambientRef.current) {
+      ambientRef.current.volume = 0.25;
+      ambientRef.current.loop = true;
+      ambientRef.current.play().catch(() => {});
+    }
+  }, [started]);
+
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setProgress((p) => {
+        if (p >= 100) {
+          clearInterval(interval);
+          setTimeout(() => setLoading(false), 300);
+          return 100;
+        }
+        return p + 2;
+      });
+    }, 20);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const t = {
+    en: {
+      name: "Mohamed Yousry",
+      title: "Web Designer & Content Creator",
+      about: "Crafting cinematic digital experiences and modern brand identities.",
+      works: "Selected Works",
+      contact: "Contact",
+      enter: "Enter Experience",
+    },
+    ar: {
+      name: "محمد يسري",
+      title: "مصمم مواقع وصانع محتوى",
+      about: "بصمم تجارب رقمية وهوية احترافية بأسلوب سينمائي حديث.",
+      works: "أعمالي",
+      contact: "تواصل",
+      enter: "ادخل التجربة",
+    }
+  };
+
+  const social = [
+    { name: "Instagram", url: "https://instagram.com" },
+    { name: "TikTok", url: "https://tiktok.com" },
+    { name: "WhatsApp", url: "https://wa.me/000000000" },
+    { name: "Facebook", url: "https://facebook.com" },
+  ];
+
+  if (!started) {
+    return (
+      <div className="fixed inset-0 flex items-center justify-center bg-black text-white">
+        <motion.button
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          onClick={() => setStarted(true)}
+          className="px-8 py-4 border border-white/20 rounded-2xl hover:bg-white/10 transition"
+        >
+          START EXPERIENCE
+        </motion.button>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      onClick={playSound}
+      className="text-white font-sans overflow-x-hidden"
+      style={{ transform: `translate3d(${mouse.x}px, ${mouse.y}px, 0)` }}
+    >
+
+      {/* 🔊 SOUND */}
+      <audio ref={audioRef} src="https://assets.mixkit.co/sfx/preview/mixkit-click-melodic-1114.mp3" />
+
+      {/* 🌌 AMBIENT SOUND */}
+      <audio
+        ref={ambientRef}
+        src="https://assets.mixkit.co/music/preview/mixkit-space-ambient-516.mp3"
+      />
+
+      {/* 🌌 BACKGROUND */}
+      <canvas ref={canvasRef} className="fixed inset-0 -z-10" />
+
+      {/* 🖱 CURSOR */}
+      <div ref={cursorRef} className="fixed w-8 h-8 rounded-full bg-white/20 blur-xl pointer-events-none -translate-x-1/2 -translate-y-1/2 z-[999]" />
+
+      {/* LOADING */}
+      <AnimatePresence>
+        {loading && (
+          <motion.div
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black"
+          >
+            <h1 className="tracking-[0.6em] mb-6">LOADING EXPERIENCE</h1>
+
+            <div className="w-64 h-[2px] bg-white/10">
+              <div className="h-full bg-white transition-all" style={{ width: `${progress}%` }} />
+            </div>
+
+            <p className="text-white/40 mt-4">{progress}%</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* NAV */}
+      <header className="fixed top-0 w-full z-40 backdrop-blur-xl bg-black/30 border-b border-white/10">
+        <div className="max-w-6xl mx-auto px-6 py-5 flex justify-between items-center">
+          <h1 className="tracking-[0.3em]">PORTFOLIO</h1>
+
+          <div className="flex gap-3 items-center">
+            <button onClick={() => setSound(!sound)} className="text-xs border px-3 py-1 rounded-xl border-white/20">
+              {sound ? "SOUND ON" : "SOUND OFF"}
+            </button>
+
+            <button onClick={() => setLang(lang === "en" ? "ar" : "en")} className="text-xs border px-3 py-1 rounded-xl border-white/20">
+              EN/AR
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* NAV PAGES */}
+      <div className="fixed top-20 w-full flex justify-center gap-4 z-30">
+        {["home", "about", "works", "contact"].map((p) => (
+          <button
+            key={p}
+            onClick={() => setPage(p)}
+            className="text-xs px-3 py-1 border border-white/10 rounded-xl hover:bg-white/10 transition"
+          >
+            {p.toUpperCase()}
+          </button>
+        ))}
+      </div>
+
+      {/* CONTENT */}
+      <AnimatePresence mode="wait">
+        {page === "home" && (
+          <motion.section
+            key="home"
+            initial={{ opacity: 0, y: 40 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -40 }}
+            className="min-h-screen flex items-center justify-center px-6 text-center"
+          >
+            <div>
+              <h1 className="text-6xl md:text-8xl font-extralight">{t[lang].name}</h1>
+              <p className="text-white/60 mt-4">{t[lang].title}</p>
+              <p className="text-white/40 mt-6 max-w-xl mx-auto">{t[lang].about}</p>
+              <button className="mt-10 px-6 py-3 bg-white text-black rounded-2xl hover:scale-105 transition">
+                {t[lang].enter}
+              </button>
+            </div>
+          </motion.section>
+        )}
+
+        {page === "about" && (
+          <motion.section
+            key="about"
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0 }}
+            className="min-h-screen flex items-center justify-center px-6 text-center"
+          >
+            <div className="max-w-3xl">
+              <h2 className="text-5xl mb-6">{lang === "en" ? "About" : "نبذة"}</h2>
+              <p className="text-white/60">{t[lang].about}</p>
+            </div>
+          </motion.section>
+        )}
+
+        {page === "works" && (
+          <motion.section
+            key="works"
+            initial={{ opacity: 0, x: 80 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -80 }}
+            className="min-h-screen px-6 py-32"
+          >
+            <h2 className="text-5xl text-center mb-12">{t[lang].works}</h2>
+
+            <div className="max-w-6xl mx-auto grid md:grid-cols-3 gap-6">
+              {[1,2,3,4,5,6].map((i) => (
+                <motion.div
+                  key={i}
+                  whileHover={{ scale: 1.08, rotateX: 10, rotateY: -10 }}
+                  className="h-[220px] rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition"
+                />
+              ))}
+            </div>
+          </motion.section>
+        )}
+
+        {page === "contact" && (
+          <motion.section
+            key="contact"
+            initial={{ opacity: 0, y: 50 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className="min-h-screen flex items-center justify-center px-6 text-center"
+          >
+            <div>
+              <h2 className="text-5xl mb-8">{t[lang].contact}</h2>
+              <div className="flex flex-wrap justify-center gap-4">
+                {social.map((s, i) => (
+                  <a key={i} href={s.url} target="_blank" className="px-5 py-3 border border-white/20 rounded-xl hover:bg-white/10 transition">
+                    {s.name}
+                  </a>
+                ))}
+              </div>
+            </div>
+          </motion.section>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
